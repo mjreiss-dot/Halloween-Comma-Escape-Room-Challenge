@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Haunted Harvest Festival: Comma Escape</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom spooky font for titles */
+        .spooky-font {
+            font-family: 'Creepster', cursive;
+        }
+        /* Default font for readability */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .container-bg {
+            background-color: #1a1a1a;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 20L40 20M20 0L20 40' stroke='%23333333' stroke-width='1' /%3E%3C/svg%3E");
+        }
+        .card {
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5), 0 0 0 4px #5e35b1; /* Deep purple/shadow border */
+            border: 2px solid #ff7043; /* Orange accent */
+        }
+        .puzzle-title {
+            text-shadow: 2px 2px 4px rgba(255, 112, 67, 0.7);
+        }
+    </style>
+</head>
+<body class="container-bg min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Game Container -->
+    <div id="game-container" class="card w-full max-w-2xl bg-gray-800 text-yellow-100 rounded-xl p-8 transition-all duration-500">
+        <!-- Content will be rendered here by JavaScript -->
+    </div>
+
+    <!-- Message Box for Feedback -->
+    <div id="message-box" class="fixed bottom-0 right-0 m-4 p-4 rounded-lg shadow-xl text-center z-50 transition-transform transform translate-y-full opacity-0"></div>
+
+    <script>
+        // --- GLOBAL STATE ---
+        let currentTopicIndex = 0; // 0 for Start Screen, 1-6 for Topics, 7 for Victory
+        let currentQuestionIndex = 0; // 0-2 for questions within the current topic
+        const totalTopics = 6;
+
+        const container = document.getElementById('game-container');
+        const messageBox = document.getElementById('message-box');
+
+        const puzzles = [
+            // P0: Start Screen (Index 0)
+            {
+                title: "The Haunted Harvest Festival",
+                instruction: "You are trapped in a cursed harvest festival where every comma has been misplaced, causing chaos! To escape before midnight, you must satisfy the **Syntax Specter** by solving all six comma puzzles. Click the **one correct sentence** for each stage.",
+                buttonText: "Begin the Escape!",
+                isStart: true
+            },
+
+            // P1: Ghostly Quotes (Index 1) - 3 questions
+            {
+                title: "1. The Ghostly Quotes Graveyard (Dialogue)",
+                topic: "Quotes",
+                questions: [
+                    {
+                        prompt: "Question 1: The ghost said:",
+                        sentence: "The ghost said I am here to scare you.",
+                        options: [
+                            { text: "The ghost said, “I am here to scare you.”", correct: true }, // CORRECT (Index 0)
+                            { text: "The ghost said “I am here to scare you.”", correct: false },
+                            { text: "The ghost said “I am here to scare you,”", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 2: The witch warns the town:",
+                        sentence: "Beware the full moon whispered the old witch.",
+                        options: [
+                            { text: "“Beware the full moon” whispered the old witch.", correct: false },
+                            { text: "“Beware the full moon,” whispered the old witch.", correct: true }, // CORRECT (Index 1)
+                            { text: "“Beware, the full moon” whispered the old witch.", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 3: The vampire hissed, splitting the quote:",
+                        sentence: "I hunger he growled for candy not blood.",
+                        options: [
+                            { text: "“I hunger” he growled “for candy, not blood.”", correct: false },
+                            { text: "“I hunger,” he growled, “for candy, not blood.”", correct: true }, // CORRECT (Index 1)
+                            { text: "“I hunger,” he growled, “for candy not blood.”", correct: false }
+                        ]
+                    }
+                ]
+            },
+
+            // P2: Creepy Crawly Lair (Index 2) - 3 questions
+            {
+                title: "2. The Creepy Crawly Lair (Introductory Words)",
+                topic: "Introductory Words",
+                questions: [
+                    {
+                        prompt: "Question 1: A giant spider drops down. Correct the simple introduction:",
+                        sentence: "Suddenly a cold wind blew through the room.",
+                        options: [
+                            { text: "Suddenly, a cold wind blew through the room.", correct: true }, // CORRECT (Index 0)
+                            { text: "Suddenly a cold, wind blew through the room.", correct: false },
+                            { text: "Suddenly a cold wind blew through the room,", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 2: The little goblin squeaks. Correct the interjection:",
+                        sentence: "Wow that house is terrifyingly decorated.",
+                        options: [
+                            { text: "Wow that house is terrifyingly decorated.", correct: false },
+                            { text: "Wow, that house is terrifyingly decorated.", correct: true }, // CORRECT (Index 1)
+                            { text: "Wow, that house, is terrifyingly decorated.", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 3: The detective whispers. Correct the transitional phrase:",
+                        sentence: "Therefore we must search the cellar first.",
+                        options: [
+                            { text: "Therefore we must, search the cellar first.", correct: false },
+                            { text: "Therefore we must search the cellar first.", correct: false },
+                            { text: "Therefore, we must search the cellar first.", correct: true } // CORRECT (Index 2)
+                        ]
+                    }
+                ]
+            },
+
+            // P3: Jittery Junction (Index 3) - 3 questions
+            {
+                title: "3. The Jittery Junction Pumpkin Patch (Conjunctions)",
+                topic: "Conjunctions (FANBOYS)",
+                questions: [
+                    {
+                        prompt: "Question 1: The wind howled and the branches scraped. Where is the comma?",
+                        sentence: "The wind howled all night long and branches scraped against the roof.",
+                        options: [
+                            { text: "The wind howled all night long and branches scraped against the roof.", correct: false },
+                            { text: "The wind howled all night long, and branches scraped against the roof.", correct: true }, // CORRECT (Index 1)
+                            { text: "The wind howled all night long, and branches, scraped against the roof.", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 2: The ghost hunter is debating. Correct the conjunction usage:",
+                        sentence: "They carried a strong flashlight but the batteries were running low.",
+                        options: [
+                            { text: "They carried a strong flashlight, but the batteries, were running low.", correct: false },
+                            { text: "They carried a strong flashlight but the batteries were running low.", correct: false },
+                            { text: "They carried a strong flashlight, but the batteries were running low.", correct: true } // CORRECT (Index 2)
+                        ]
+                    },
+                    {
+                        prompt: "Question 3: The scarecrow explains its situation. Correct the conjunction:",
+                        sentence: "I am stuffed with straw so I cannot move my legs quickly.",
+                        options: [
+                            { text: "I am stuffed with straw, so I cannot move my legs quickly.", correct: true }, // CORRECT (Index 0)
+                            { text: "I am stuffed with straw so I cannot move my legs quickly.", correct: false },
+                            { text: "I am stuffed with straw so, I cannot move my legs, quickly.", correct: false }
+                        ]
+                    }
+                ]
+            },
+
+            // P4: Sinister Cities & Dates (Index 4) - 3 questions
+            {
+                title: "4. The Sinister Cities & Dates Crypt",
+                topic: "Cities, States, & Dates",
+                questions: [
+                    {
+                        prompt: "Question 1: The map points to the location:",
+                        sentence: "The manor is hidden deep in Arkham Massachusetts.",
+                        options: [
+                            { text: "The manor is hidden deep in Arkham Massachusetts,", correct: false },
+                            { text: "The manor is hidden deep in Arkham, Massachusetts.", correct: true }, // CORRECT (Index 1)
+                            { text: "The manor is hidden, deep in Arkham Massachusetts.", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 2: Decipher the date on the scroll:",
+                        sentence: "The final battle occurred on November 5 1986.",
+                        options: [
+                            { text: "The final battle occurred on November, 5 1986.", correct: false },
+                            { text: "The final battle occurred on November 5 1986,", correct: false },
+                            { text: "The final battle occurred on November 5, 1986.", correct: true } // CORRECT (Index 2)
+                        ]
+                    },
+                    {
+                        prompt: "Question 3: The diary entry reads (Date followed by text):",
+                        sentence: "I remember October 31 1892 as the day everything changed.",
+                        options: [
+                            { text: "I remember October 31, 1892 as the day everything changed.", correct: false },
+                            { text: "I remember October 31, 1892, as the day everything changed.", correct: true }, // CORRECT (Index 1)
+                            { text: "I remember October, 31 1892 as the day everything changed.", correct: false }
+                        ]
+                    }
+                ]
+            },
+
+            // P5: Spooky Series (Index 5) - 3 questions
+            {
+                title: "5. The Spooky Series Spellbook (Series)",
+                topic: "Series",
+                questions: [
+                    {
+                        prompt: "Question 1: The potion requires ingredients. Correct the list:",
+                        sentence: "The potion requires spiders bats and ancient roots.",
+                        options: [
+                            { text: "The potion requires spiders bats, and ancient roots.", correct: false },
+                            { text: "The potion requires spiders, bats, and ancient roots.", correct: true }, // CORRECT (Index 1)
+                            { text: "The potion requires spiders, bats and ancient roots.", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 2: What did the kids collect while trick-or-treating?",
+                        sentence: "The sack held gummy worms chocolate bars lollipops and taffy.",
+                        options: [
+                            { text: "The sack held gummy worms, chocolate bars, lollipops and taffy.", correct: false },
+                            { text: "The sack held gummy worms chocolate bars lollipops, and taffy.", correct: false },
+                            { text: "The sack held gummy worms, chocolate bars, lollipops, and taffy.", correct: true } // CORRECT (Index 2)
+                        ]
+                    },
+                    {
+                        prompt: "Question 3: The ghost's actions were. Correct the verb series:",
+                        sentence: "The ghost moaned drifted through the wall and vanished instantly.",
+                        options: [
+                            { text: "The ghost moaned drifted, through the wall and vanished instantly.", correct: false },
+                            { text: "The ghost moaned, drifted through the wall, and vanished instantly.", correct: true }, // CORRECT (Index 1)
+                            { text: "The ghost moaned, drifted through the wall and vanished instantly.", correct: false }
+                        ]
+                    }
+                ]
+            },
+
+            // P6: Intriguing Introductions (Index 6) - 3 questions
+            {
+                title: "6. The Intriguing Introductions Illusion",
+                topic: "Introductions (Longer Phrases/Clauses)",
+                questions: [
+                    {
+                        prompt: "Question 1: Punctuate the vision with a long prepositional phrase:",
+                        sentence: "Before leaving the house we double-checked the locks.",
+                        options: [
+                            { text: "Before leaving the house, we double-checked the locks.", correct: true }, // CORRECT (Index 0)
+                            { text: "Before leaving, the house we double-checked the locks.", correct: false },
+                            { text: "Before leaving the house we double-checked the locks.", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 2: Punctuate the vision with a dependent clause:",
+                        sentence: "Although the door was creaky we still pushed it open.",
+                        options: [
+                            { text: "Although the door was creaky we still, pushed it open.", correct: false },
+                            { text: "Although the door was creaky, we still pushed it open.", correct: true }, // CORRECT (Index 1)
+                            { text: "Although the door was creaky we still pushed it open.", correct: false }
+                        ]
+                    },
+                    {
+                        prompt: "Question 3: Punctuate the vision with a participial phrase:",
+                        sentence: "Having heard the shriek the children ran quickly down the street.",
+                        options: [
+                            { text: "Having heard the shriek the children, ran quickly down the street.", correct: false },
+                            { text: "Having heard the shriek the children ran quickly down the street.", correct: false },
+                            { text: "Having heard the shriek, the children ran quickly down the street.", correct: true } // CORRECT (Index 2)
+                        ]
+                    }
+                ]
+            },
+
+            // P7: Victory Screen (Index 7)
+            {
+                title: "YOU ESCAPED!",
+                instruction: "Congratulations! You correctly restored order to the haunted grammar and unlocked the final door. The Harvest Festival is safe, and you are free to go! You have pleased the **Syntax Specter** and are a Master of Punctuation!",
+                isVictory: true
+            }
+        ];
+
+        // --- UI Feedback Functions ---
+
+        /** Shows a temporary feedback message */
+        function showMessage(text, isCorrect) {
+            messageBox.textContent = text;
+            messageBox.classList.remove('bg-red-900', 'bg-green-900', 'text-white', 'opacity-0', 'translate-y-full');
+
+            if (isCorrect) {
+                messageBox.classList.add('bg-green-900', 'text-white', 'opacity-100', 'translate-y-0');
+            } else {
+                messageBox.classList.add('bg-red-900', 'text-white', 'opacity-100', 'translate-y-0');
+            }
+
+            setTimeout(() => {
+                messageBox.classList.remove('opacity-100', 'translate-y-0');
+                messageBox.classList.add('opacity-0', 'translate-y-full');
+            }, 3000);
+        }
+
+        // --- Game Logic ---
+
+        /** Handles user selecting an option */
+        function handleSelection(index) {
+            // Check if we are on the start or victory screen (shouldn't happen, but good check)
+            if (currentTopicIndex === 0 || currentTopicIndex >= puzzles.length - 1) return;
+
+            const topic = puzzles[currentTopicIndex];
+            const question = topic.questions[currentQuestionIndex];
+
+            if (question.options[index].correct) {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < topic.questions.length) {
+                    // Correct: Move to the next question in the current topic
+                    showMessage(`Correct! Question ${currentQuestionIndex} of ${topic.questions.length} solved in this topic.`, true);
+                    setTimeout(renderPuzzle, 1000);
+                } else {
+                    // Topic Complete! Move to the next topic.
+                    showMessage(`Success! Topic ${currentTopicIndex} Complete. The next chilling door unlocks!`, true);
+                    currentTopicIndex++;
+                    currentQuestionIndex = 0; // Reset question index for the next topic
+                    setTimeout(renderPuzzle, 1500);
+                }
+            } else {
+                // Incorrect Answer
+                showMessage("Incorrect! The Specter is displeased. Try again!", false);
+            }
+        }
+
+        /** Renders the current puzzle screen */
+        function renderPuzzle() {
+            const puzzle = puzzles[currentTopicIndex];
+            let htmlContent = '';
+
+            if (puzzle.isStart) {
+                // Start Screen
+                htmlContent = `
+                    <h1 class="spooky-font text-6xl text-orange-400 mb-6 text-center">${puzzle.title}</h1>
+                    <p class="text-lg text-center mb-10">${puzzle.instruction}</p>
+                    <button onclick="currentTopicIndex++; renderPuzzle();" class="w-full py-4 text-xl bg-orange-700 hover:bg-orange-600 text-white rounded-lg transition-colors font-bold shadow-lg">
+                        ${puzzle.buttonText}
+                    </button>
+                    <div class="mt-8 text-center text-gray-400">
+                        <p>Progress: 0/${totalTopics} topics solved</p>
+                    </div>
+                `;
+            } else if (puzzle.isVictory) {
+                 // Victory Screen
+                htmlContent = `
+                    <h1 class="spooky-font text-6xl text-green-400 mb-6 text-center">${puzzle.title}</h1>
+                    <p class="text-xl text-center mb-10">${puzzle.instruction}</p>
+                    <p class="text-center text-5xl animate-bounce">🎉</p>
+                    <div class="mt-8 text-center text-gray-400">
+                        <p>Progress: ${totalTopics}/${totalTopics} topics solved</p>
+                    </div>
+                `;
+            } else {
+                // Standard Puzzle Screen (Multi-question topic)
+                const topicNumber = currentTopicIndex;
+                const progress = `${topicNumber - 1}/${totalTopics} topics solved`;
+
+                const question = puzzle.questions[currentQuestionIndex];
+                const questionProgress = `Question ${currentQuestionIndex + 1} of ${puzzle.questions.length}`;
+
+                htmlContent = `
+                    <h2 class="puzzle-title text-3xl font-bold text-orange-400 mb-2">${puzzle.title}</h2>
+                    <p class="text-sm text-gray-400 mb-4">${progress} | ${questionProgress}</p>
+                    <p class="text-xl mb-6 p-4 bg-gray-900 rounded-md border border-gray-700">
+                        ${question.prompt} <span class="italic text-gray-300">Unpunctuated: "${question.sentence}"</span>
+                    </p>
+
+                    <div class="space-y-4">
+                        ${question.options.map((option, index) => `
+                            <button onclick="handleSelection(${index})"
+                                class="w-full text-left p-4 rounded-lg border-2 border-purple-500 bg-purple-900 hover:bg-purple-800 transition-all duration-200 shadow-md hover:shadow-xl hover:scale-[1.01]">
+                                ${index + 1}. ${option.text}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            container.innerHTML = htmlContent;
+        }
+
+        // Initialize the game
+        window.onload = renderPuzzle;
+
+    </script>
+</body>
+</html>
